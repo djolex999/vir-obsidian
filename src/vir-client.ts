@@ -16,6 +16,14 @@ export class VirNotFoundError extends Error {
 	}
 }
 
+/** The caller gave up on the answer (it moved to another note or typed again). */
+export class VirAbortedError extends Error {
+	constructor(message = "vir command aborted") {
+		super(message);
+		this.name = "VirAbortedError";
+	}
+}
+
 export class VirTimeoutError extends Error {
 	constructor(message = "vir command timed out") {
 		super(message);
@@ -65,14 +73,15 @@ export class VirClient {
 		private readonly binaryPath: string,
 		opts: VirClientOptions = {},
 	) {
-		this.queryTimeoutMs = opts.queryTimeoutMs ?? 10_000;
-		this.doctorTimeoutMs = opts.doctorTimeoutMs ?? 5_000;
+		this.queryTimeoutMs = opts.queryTimeoutMs ?? 20_000;
+		this.doctorTimeoutMs = opts.doctorTimeoutMs ?? 15_000;
 	}
 
-	async query(text: string, limit: number): Promise<VirQueryResult[]> {
+	async query(text: string, limit: number, signal?: AbortSignal): Promise<VirQueryResult[]> {
 		const out = await this.run(
 			["query", "--json", "--limit", String(limit), text],
 			this.queryTimeoutMs,
+			signal,
 		);
 		return this.parse<VirQueryResult[]>(out);
 	}
@@ -94,13 +103,14 @@ export class VirClient {
 		return this.parse<VirReviewActionResult>(out);
 	}
 
-	private run(args: string[], timeoutMs: number): Promise<string> {
+	private run(args: string[], timeoutMs: number, signal?: AbortSignal): Promise<string> {
 		return new Promise<string>((resolvePromise, rejectPromise) => {
 			let settled = false;
 			const finish = (fn: () => void): void => {
 				if (settled) return;
 				settled = true;
 				window.clearTimeout(timer);
+				signal?.removeEventListener("abort", onAbort);
 				fn();
 			};
 
@@ -118,6 +128,15 @@ export class VirClient {
 					rejectPromise(new VirTimeoutError());
 				});
 			}, timeoutMs);
+
+			const onAbort = (): void => {
+				finish(() => {
+					child.kill("SIGKILL");
+					rejectPromise(new VirAbortedError());
+				});
+			};
+			if (signal?.aborted) onAbort();
+			else signal?.addEventListener("abort", onAbort);
 
 			let stdout = "";
 			let stderr = "";

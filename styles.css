@@ -14,6 +14,8 @@
 
 /* ---- result rows ---- */
 .vir-row { padding: 8px; border-radius: 6px; cursor: pointer; }
+.vir-row:focus-visible { outline: 2px solid var(--background-modifier-border-focus); outline-offset: -2px; }
+.vir-row-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .vir-row:hover { background: var(--background-modifier-hover); }
 .vir-row.is-low { opacity: 0.55; }
 .vir-verified { color: var(--color-green); font-weight: 600; }
@@ -25,7 +27,10 @@
 
 /* ---- search modal ---- */
 .vir-search-input { width: 100%; margin-bottom: 8px; }
-.vir-search-results { max-height: 50vh; overflow-y: auto; }
+.vir-search-modal .vir-search-results { max-height: 50vh; overflow-y: auto; }
+.vir-filters { display: flex; gap: 6px; margin-bottom: 8px; }
+.vir-filters select { flex: 1; min-width: 0; }
+.vir-search-status { padding: 0 8px 4px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 
 /* ---- review ---- */
 .vir-card-slot { padding: 8px 8px 0; }

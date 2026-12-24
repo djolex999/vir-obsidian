@@ -1,5 +1,6 @@
 import type { VirDoctorResult, VirOllamaStatus } from "../types";
 import { VirNotFoundError } from "../vir-client";
+import { describeVirError } from "./errors";
 import { relativeTime } from "./format";
 
 export interface DaemonStatusView {
@@ -26,7 +27,7 @@ export function resolveDaemonStatus(
 		if (result instanceof VirNotFoundError) {
 			return { cls: "is-unknown", tooltip: "Vir: CLI not found" };
 		}
-		return { cls: "is-down", tooltip: "Vir: daemon unreachable" };
+		return { cls: "is-down", tooltip: `Vir: ${describeVirError(result)}` };
 	}
 
 	switch (result.daemon) {

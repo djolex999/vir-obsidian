@@ -2,6 +2,7 @@ import type { App } from "obsidian";
 import type VirPlugin from "../main";
 import { relativeTime } from "../lib/format";
 import { openPluginSettings } from "../lib/app-setting";
+import { readableTitle } from "../lib/frontmatter";
 import { REVIEW_MIN_CLI } from "../lib/review-queue";
 import { renderEmptyState, renderResultRow } from "./result-row";
 
@@ -57,7 +58,7 @@ export class ReviewTab {
 
 		for (const item of snap.items) {
 			renderResultRow(container, {
-				title: item.title,
+				title: readableTitle(item.title),
 				category: item.category,
 				project: item.project ?? undefined,
 				date: item.date,

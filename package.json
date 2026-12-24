@@ -1,6 +1,6 @@
 {
   "name": "vir-obsidian",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "An LLM Wiki for Claude Code, in your vault sidebar.",
   "main": "main.js",
   "scripts": {

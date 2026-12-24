@@ -8,7 +8,13 @@ export const VIR_CATEGORIES: readonly VirCategory[] = [
 	"article",
 	"topic",
 	"pdf",
+	"insight",
+	"meeting",
+	"capture",
 ];
+
+// Notes that classify by `type`; their `category` is absent or a sub-taxonomy.
+const TYPED: readonly unknown[] = ["topic", "article", "pdf", "insight", "meeting", "capture"];
 
 export function isVirCategory(value: unknown): value is VirCategory {
 	return typeof value === "string" && (VIR_CATEGORIES as readonly string[]).includes(value);
@@ -32,13 +38,19 @@ export function isArchivedPath(path: string): boolean {
 	return parts.length >= 2 && parts[parts.length - 2] === "archived";
 }
 
-// Related already hides notes below the threshold, so only Recent dims them.
+// Dimmed, never hidden: about a third of recent notes score below 0.7. The CLI
+// sends 0 for a note without a score, so 0 is "unscored", not "worst".
 export function isLowConfidence(
 	meta: Pick<VirNoteMeta, "confidence" | "verified">,
 	minConfidence: number,
 ): boolean {
 	if (meta.verified) return false;
-	return typeof meta.confidence === "number" && meta.confidence < minConfidence;
+	return typeof meta.confidence === "number" && meta.confidence > 0 && meta.confidence < minConfidence;
+}
+
+/** vir names most session notes with a slug (`topic: sqlite-lock-on-wake`): show it as words. */
+export function readableTitle(title: string): string {
+	return /^[^\s-]+(-[^\s-]+){2,}$/.test(title) ? title.replace(/-/g, " ") : title;
 }
 
 // The note's display title. Sessions carry `topic`; topics carry `title`;
@@ -51,9 +63,15 @@ export function titleFromFrontmatter(
 	if (!fm) return undefined;
 	for (const key of ["source_title", "title", "topic"]) {
 		const v = fm[key];
-		if (typeof v === "string" && v.trim().length > 0) return v.trim();
+		if (typeof v === "string" && v.trim().length > 0) return readableTitle(v.trim());
 	}
 	return undefined;
+}
+
+/** Fallback title: the filename as words, without the trailing session id. */
+export function slugTitle(path: string): string {
+	const base = (path.split("/").pop() ?? path).replace(/\.md$/i, "");
+	return base.replace(/-[0-9a-f]{8}$/, "").replace(/-/g, " ");
 }
 
 export function extractVirMeta(
@@ -67,9 +85,10 @@ export function extractVirMeta(
 	// without this, a pdf's `category: paper` fails isVirCategory and the note is
 	// dropped from Recent entirely (and articles had the same latent bug).
 	const type = fm["type"];
-	const category =
-		type === "topic" || type === "article" || type === "pdf" ? type : fm["category"];
+	const category = TYPED.includes(type) ? type : fm["category"];
 	if (!isVirCategory(category)) return null;
+	// vir query serves accepted insights only; candidates stay out here too.
+	if (category === "insight" && fm["status"] !== "accepted") return null;
 	const project = typeof fm["project"] === "string" ? fm["project"] : undefined;
 	// Sessions have `date`; topics fall back to `updated`/`created`; articles/pdfs
 	// have only `distilled_at`. Include it so dateless source notes sort by
@@ -83,7 +102,9 @@ export function extractVirMeta(
 					? fm["created"]
 					: typeof fm["distilled_at"] === "string"
 						? fm["distilled_at"]
-						: undefined;
+						: typeof fm["last_seen"] === "string"
+							? fm["last_seen"]
+							: undefined;
 	const confidence = typeof fm["confidence"] === "number" ? fm["confidence"] : undefined;
 	return {
 		category,

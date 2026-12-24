@@ -40,15 +40,12 @@ describe("resolveDaemonStatus", () => {
 			tooltip: "Vir: CLI not found",
 		});
 	});
-	it("timeout / CLI error -> red unreachable", () => {
+	it("a failed check says what failed, not that the daemon is down", () => {
 		expect(resolveDaemonStatus(new VirTimeoutError(), NOW)).toEqual({
 			cls: "is-down",
-			tooltip: "Vir: daemon unreachable",
+			tooltip: "Vir: vir took too long to answer",
 		});
-		expect(resolveDaemonStatus(new VirCLIError("x", "", 1), NOW)).toEqual({
-			cls: "is-down",
-			tooltip: "Vir: daemon unreachable",
-		});
+		expect(resolveDaemonStatus(new VirCLIError("bad config", "", 1), NOW).tooltip).toBe("Vir: bad config");
 	});
 });
 
