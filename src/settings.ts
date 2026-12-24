@@ -1,6 +1,7 @@
 import { App, PluginSettingTab, Setting, Notice } from "obsidian";
 import type VirPlugin from "./main";
 import { detectVirBinary } from "./vir-client";
+import { describeVirError } from "./lib/errors";
 import { ollamaSummary } from "./lib/status";
 
 export interface VirSettings {
@@ -111,8 +112,8 @@ export class VirSettingTab extends PluginSettingTab {
 		);
 
 		new Setting(containerEl)
-			.setName("Min confidence threshold")
-			.setDesc("Hide related results below this confidence (0.0–1.0).")
+			.setName("Low-confidence threshold")
+			.setDesc("Notes below this confidence are dimmed, not hidden (0.0–1.0). Notes without a score are never dimmed.")
 			.addText((text) =>
 				text
 					.setValue(String(this.plugin.settings.minConfidence))
@@ -137,7 +138,7 @@ export class VirSettingTab extends PluginSettingTab {
 							`Vir ${d.version}: daemon ${d.daemon}, ${ollamaSummary(d.ollama)}, vault ${d.vaultPath}`,
 						);
 					} catch (err) {
-						new Notice(`Vir: ${err instanceof Error ? err.message : String(err)}`);
+						new Notice(`Vir: ${describeVirError(err)}`);
 					} finally {
 						btn.setDisabled(false).setButtonText("Test");
 					}

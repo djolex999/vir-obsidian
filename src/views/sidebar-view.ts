@@ -1,22 +1,22 @@
-import { ItemView, WorkspaceLeaf } from "obsidian";
+import { ItemView, WorkspaceLeaf, debounce } from "obsidian";
 import { VIR_ICON_ID } from "../icon";
 import type VirPlugin from "../main";
-import { RecentTab } from "./recent-tab";
+import { SearchPanel } from "./search-panel";
 import { RelatedTab } from "./related-tab";
 import { ReviewTab } from "./review-tab";
 import { ActiveNoteCard } from "./active-note-card";
 
 export const VIR_VIEW_TYPE = "vir-sidebar";
 
-type TabId = "recent" | "related" | "review";
-const TAB_IDS: readonly TabId[] = ["recent", "related", "review"];
+type TabId = "search" | "related" | "review";
+const TAB_IDS: readonly TabId[] = ["search", "related", "review"];
 
 export class VirSidebarView extends ItemView {
-	private recentTab: RecentTab;
+	private searchPanel: SearchPanel;
 	private relatedTab: RelatedTab;
 	private reviewTab: ReviewTab;
 	private card: ActiveNoteCard;
-	private activeTab: TabId = "recent";
+	private activeTab: TabId = "search";
 
 	private tabButtons = {} as Record<TabId, HTMLElement>;
 	private containers = {} as Record<TabId, HTMLElement>;
@@ -27,8 +27,8 @@ export class VirSidebarView extends ItemView {
 		private plugin: VirPlugin,
 	) {
 		super(leaf);
-		this.recentTab = new RecentTab(this.app, this.plugin);
-		this.relatedTab = new RelatedTab(this.app, this.plugin, this);
+		this.searchPanel = new SearchPanel(this.app, this.plugin);
+		this.relatedTab = new RelatedTab(this.app, this.plugin);
 		this.reviewTab = new ReviewTab(this.app, this.plugin);
 		this.card = new ActiveNoteCard(this.app, this.plugin);
 	}
@@ -49,14 +49,31 @@ export class VirSidebarView extends ItemView {
 		root.addClass("vir-view");
 
 		const tabs = root.createDiv({ cls: "vir-tabs" });
-		this.tabButtons.recent = this.makeTab(tabs, "recent", "Recent");
+		this.tabButtons.search = this.makeTab(tabs, "search", "Search");
 		this.tabButtons.related = this.makeTab(tabs, "related", "Related");
 		this.tabButtons.review = this.makeTab(tabs, "review", "Review");
 
 		this.cardContainer = root.createDiv({ cls: "vir-card-slot" });
 		for (const id of TAB_IDS) this.containers[id] = root.createDiv({ cls: "vir-content" });
 
+		this.searchPanel.mount(this.containers.search);
 		this.relatedTab.mount(this.containers.related);
+		// Notes land in batches (a vir run, or Obsidian indexing at startup): one
+		// redraw after things settle, not one per file.
+		const reindex = debounce(
+			() => {
+				if (this.activeTab === "search") this.searchPanel.refreshIfChanged();
+			},
+			1_000,
+			true,
+		);
+		this.register(() => reindex.cancel());
+		this.registerEvent(this.app.metadataCache.on("changed", () => reindex()));
+		this.registerEvent(this.app.metadataCache.on("resolved", () => reindex()));
+		this.registerEvent(this.app.vault.on("delete", () => reindex()));
+		this.registerEvent(this.app.vault.on("rename", () => reindex()));
+		this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.relatedTab.onNoteChange()));
+		this.registerEvent(this.app.workspace.on("file-open", () => this.relatedTab.onNoteChange()));
 		this.register(this.plugin.reviewStore.onChange(() => this.onReviewChange()));
 		this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.renderCard()));
 		this.registerEvent(this.app.workspace.on("file-open", () => this.renderCard()));
@@ -64,7 +81,14 @@ export class VirSidebarView extends ItemView {
 		this.show(this.activeTab);
 	}
 
+	/** Also fires when a collapsed sidebar opens: catch up with the active note. */
+	onResize(): void {
+		super.onResize();
+		this.relatedTab.onNoteChange();
+	}
+
 	async onClose(): Promise<void> {
+		this.searchPanel.unmount();
 		this.relatedTab.unmount();
 	}
 
@@ -80,7 +104,8 @@ export class VirSidebarView extends ItemView {
 			this.tabButtons[t].toggleClass("is-active", t === id);
 			this.containers[t].toggle(t === id);
 		}
-		if (id === "recent") this.recentTab.render(this.containers.recent);
+		if (id === "search") this.searchPanel.refresh();
+		this.relatedTab.setVisible(id === "related");
 		if (id === "review") void this.reviewTab.render(this.containers.review);
 		this.renderCard();
 	}
@@ -91,13 +116,13 @@ export class VirSidebarView extends ItemView {
 	}
 
 	private renderCard(): void {
-		if (this.activeTab === "recent") {
+		if (this.activeTab === "search") {
 			this.cardContainer.empty();
 			this.cardContainer.hide();
 			return;
 		}
 		void this.plugin.ensureReviewSupport().then((s) => {
-			if (this.activeTab === "recent") return;
+			if (this.activeTab === "search") return;
 			if (s === "supported") this.card.render(this.cardContainer);
 			else this.cardContainer.hide();
 		});

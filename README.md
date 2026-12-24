@@ -11,7 +11,9 @@
 ## What it does
 
 - **Status bar** — a live health dot for the vir daemon (healthy / stale / down / CLI-not-found). Click it to open settings.
-- **Sidebar pane** — a **Recent** tab that scans your vault for vir-distilled notes — patterns, gotchas, decisions, tools, articles, distilled PDFs/papers, and `vir compose` topic syntheses — and a **Related** tab that queries `vir` for notes relevant to what you're editing. Both surface topic notes alongside the rest, color-coded by category.
+- **Search**: type to filter note titles instantly, press Enter to have `vir` search inside the notes. Filter by type and project.
+- **Related**: notes relevant to the one you have open.
+- **Review**: approve or reject the notes `vir audit` flagged.
 - **Commands** — `Vir: Search vault`, `Vir: Surface related notes`, and `Vir: Open settings` from the command palette.
 
 ## Install
@@ -37,11 +39,11 @@ Then, in the plugin's settings:
 
 1. Click **Detect** to resolve the `vir` binary path. (Detect runs through your login shell, so it finds binaries installed via **nvm**/**asdf** — Obsidian's own process PATH usually doesn't include those, which is why a bare `vir` may not work.)
 2. Click **Test connection** to confirm the plugin can reach `vir doctor`.
-3. Adjust poll interval, recent/related counts, and the minimum confidence threshold to taste.
+3. Adjust poll interval, recent/related counts, and the low-confidence threshold to taste.
 
 > **Desktop only.** `vir` is a CLI tool bound to a background daemon, so the plugin doesn't run on mobile.
 
-## The three surfaces
+## The surfaces
 
 ### Status bar
 A colored dot reflects daemon health, polled on an interval (default 30s):
@@ -51,13 +53,20 @@ A colored dot reflects daemon health, polled on an interval (default 30s):
 - 🔴 **down / unreachable** — daemon not running
 - ⚪ **unknown** — the `vir` CLI couldn't be found (set the path in settings)
 
-### Recent tab
-Scans the vault directly (no `vir` call) for notes carrying vir's frontmatter (`pattern` · `gotcha` · `decision` · `tool` · `article` · `topic` · `pdf`), newest first, with a color-coded badge, project, and relative date. Click to open. Notes `vir dedupe` moved to `archived/` are skipped; notes below the confidence threshold render dimmer unless a human verified them.
+### Search tab
+Opens on your newest vir notes. Two searches share one box:
 
-In both tabs, a green ✓ marks a note approved in `vir review` (`verified: true`).
+- **Typing** matches note titles and projects at once, from Obsidian's own cache. Accents don't matter (`cuvanje` finds `čuvanje`).
+- **Enter** runs `vir query`, which searches note contents and takes a few seconds. Results keep `vir`'s ranking and show a short preview.
+
+The two menus filter by type (`pattern` · `gotcha` · `decision` · `tool` · `article` · `topic` · `pdf` · `insight` · `meeting` · `capture`) and by project. Notes `vir dedupe` moved to `archived/`, and insights you haven't accepted, are left out.
+
+The `Vir: Search vault` command opens the same search in a dialog.
 
 ### Related tab
-Runs `vir query` against the note you're editing (debounced) and lists the most relevant distilled notes — including `topic` syntheses from `vir compose`. Results preserve `vir`'s own ranking (it diversifies via MMR — the plugin never re-sorts), filtered by a confidence threshold you control.
+Runs `vir query` against the note you have open and lists the most relevant ones in `vir`'s own order. It asks only while the tab is visible and remembers answers for 10 minutes.
+
+In every list, a green ✓ marks a note approved in `vir review`. Notes below the low-confidence threshold are dimmed, not hidden, unless a human verified them. Captures, meetings and insights have no score and are never dimmed.
 
 ### Review tab
 

@@ -5,6 +5,8 @@ import {
 	titleFromFrontmatter,
 	isArchivedPath,
 	isLowConfidence,
+	readableTitle,
+	slugTitle,
 } from "../src/lib/frontmatter";
 
 describe("isVirCategory", () => {
@@ -108,6 +110,40 @@ describe("extractVirMeta", () => {
 	});
 });
 
+describe("extractVirMeta: notes vir did not distill (vir-cli 0.42+)", () => {
+	it("recognizes captures and meetings by type", () => {
+		const c = extractVirMeta({ type: "capture", kind: "instagram", title: "A video", date: "2026-12-08" });
+		expect(c).toMatchObject({ category: "capture", title: "A video", date: "2026-12-08" });
+		expect(extractVirMeta({ type: "meeting", title: "Sync", date: "2026-11-22T14:19:35+01:00" })?.category).toBe("meeting");
+	});
+	it("shows an accepted insight, dated by when it was last seen", () => {
+		expect(extractVirMeta({ type: "insight", status: "accepted", last_seen: "2026-12-01" })).toMatchObject({
+			category: "insight",
+			date: "2026-12-01",
+		});
+	});
+	it("hides an insight nobody accepted, as vir query does", () => {
+		expect(extractVirMeta({ type: "insight", status: "candidate" })).toBeNull();
+	});
+});
+
+describe("readableTitle", () => {
+	it("shows a slug as words and leaves real titles alone", () => {
+		expect(readableTitle("sqlite-lock-on-wake")).toBe("sqlite lock on wake");
+		expect(readableTitle("Vibe-driven model-based engineering")).toBe("Vibe-driven model-based engineering");
+		expect(readableTitle("pre-commit")).toBe("pre-commit");
+	});
+});
+
+describe("slugTitle", () => {
+	it("turns a filename into words without the session id", () => {
+		expect(slugTitle("gotchas/sqlite-lock-624adfb9.md")).toBe("sqlite lock");
+	});
+	it("keeps a name that is only an id", () => {
+		expect(slugTitle("captures/624adfb9.md")).toBe("624adfb9");
+	});
+});
+
 describe("titleFromFrontmatter", () => {
 	it("prefers source_title (pdf/article)", () => {
 		expect(titleFromFrontmatter({ source_title: "A Paper", title: "x" })).toBe("A Paper");
@@ -148,6 +184,9 @@ describe("isLowConfidence", () => {
 	});
 	it("never dims a verified note: the human verdict outranks the model's confidence", () => {
 		expect(isLowConfidence({ confidence: 0.3, verified: true }, 0.7)).toBe(false);
+	});
+	it("reads 0 as 'no score': that is what the CLI sends for captures and meetings", () => {
+		expect(isLowConfidence({ confidence: 0, verified: false }, 0.7)).toBe(false);
 	});
 	it("does not dim a note with no confidence (topics, articles)", () => {
 		expect(isLowConfidence({ verified: false }, 0.7)).toBe(false);

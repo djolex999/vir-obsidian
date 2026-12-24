@@ -1,3 +1,4 @@
+import { describeVirError } from "./lib/errors";
 import type {
 	VirReviewAction,
 	VirReviewActionResult,
@@ -84,7 +85,7 @@ export class ReviewStore {
 			this.notConfigured = false;
 		} catch (err) {
 			this.notConfigured = err instanceof VirNotFoundError;
-			this.error = this.notConfigured ? null : errorMessage(err);
+			this.error = this.notConfigured ? null : describeVirError(err);
 		}
 		this.emit();
 	}
@@ -140,7 +141,7 @@ export class ReviewStore {
 				await this.refresh();
 				return { ok: false, reason: "not_found", message: err.message };
 			}
-			return { ok: false, reason: "error", message: errorMessage(err) };
+			return { ok: false, reason: "error", message: describeVirError(err) };
 		} finally {
 			this.inFlight = false;
 			const waiters = this.idleWaiters;
@@ -153,8 +154,4 @@ export class ReviewStore {
 	private emit(): void {
 		for (const fn of this.listeners) fn();
 	}
-}
-
-function errorMessage(err: unknown): string {
-	return err instanceof Error ? err.message : String(err);
 }

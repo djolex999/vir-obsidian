@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolve } from "path";
-import { VirClient, VirNotFoundError, VirTimeoutError, VirCLIError } from "../src/vir-client";
+import { VirAbortedError, VirClient, VirNotFoundError, VirTimeoutError, VirCLIError } from "../src/vir-client";
 
 // vir-client's run() uses window.setTimeout/window.clearTimeout (Obsidian's
 // popout-window timer rule). Vitest runs in Node, which has no `window` — alias it
@@ -46,6 +46,16 @@ describe("VirClient", () => {
 	it("throws VirTimeoutError when the call exceeds the timeout", async () => {
 		const client = new VirClient(fx("fake-vir-slow.mjs"), { queryTimeoutMs: 100 });
 		await expect(client.query("hi", 3)).rejects.toBeInstanceOf(VirTimeoutError);
+	});
+
+	it("stops the child when the caller aborts", async () => {
+		const client = new VirClient(fx("fake-vir-slow.mjs"));
+		const ctl = new AbortController();
+		const t0 = Date.now();
+		const pending = client.query("hi", 3, ctl.signal);
+		ctl.abort();
+		await expect(pending).rejects.toBeInstanceOf(VirAbortedError);
+		expect(Date.now() - t0).toBeLessThan(1500);
 	});
 
 	it("prepends the binary's own directory to PATH (so node-shebang CLIs resolve)", async () => {

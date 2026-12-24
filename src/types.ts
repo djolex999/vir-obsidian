@@ -5,7 +5,10 @@ export type VirCategory =
 	| "tool"
 	| "article"
 	| "topic"
-	| "pdf";
+	| "pdf"
+	| "insight"
+	| "meeting"
+	| "capture";
 
 export type DaemonState = "ok" | "stale" | "down";
 
@@ -13,6 +16,7 @@ export interface VirQueryResult {
 	path: string;
 	score: number;
 	category: VirCategory;
+	/** 0 when the note has none: captures, meetings and insights carry no score. */
 	confidence: number;
 	preview: string;
 	/** null, not absent, when the note has no project (vir-cli json.ts). */

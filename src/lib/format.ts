@@ -36,6 +36,13 @@ export function categoryColor(category: string): string {
 			return "var(--color-cyan)";
 		case "pdf":
 			return "var(--color-pink)";
+		case "meeting":
+			return "var(--color-yellow)";
+		// The theme has eight named colors and they are all taken; blend two.
+		case "insight":
+			return "color-mix(in srgb, var(--color-red), var(--color-purple))";
+		case "capture":
+			return "color-mix(in srgb, var(--color-green), var(--color-blue))";
 		default:
 			return "var(--text-muted)";
 	}

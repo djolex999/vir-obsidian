@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { relativeTime, categoryColor, verdictColor } from "../src/lib/format";
+import { VIR_CATEGORIES } from "../src/lib/frontmatter";
 
 const NOW = Date.parse("2026-05-27T12:00:00.000Z");
 
@@ -46,6 +47,14 @@ describe("categoryColor", () => {
 		for (const c of ["pattern", "gotcha", "decision", "tool", "article", "topic"]) {
 			expect(categoryColor(c)).not.toBe(pdf);
 		}
+	});
+});
+
+describe("categoryColor covers every category", () => {
+	it("gives each one a color of its own, none muted", () => {
+		const colors = VIR_CATEGORIES.map(categoryColor);
+		expect(colors).not.toContain("var(--text-muted)");
+		expect(new Set(colors).size).toBe(VIR_CATEGORIES.length);
 	});
 });
 

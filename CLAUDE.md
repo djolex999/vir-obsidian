@@ -4,19 +4,19 @@ Obsidian plugin for **vir** (`@djolex999/vir-cli`). MIT. Separate repo from `vir
 
 ## Non-negotiable architecture (do not relitigate)
 1. CLI is the only contract. Shell to `vir` via child_process.spawn + parse JSON. No HTTP, no DB reads, no shared package.
-2. Vault read via Obsidian Vault/metadataCache API. Recent tab does NOT call vir. Related tab + Search modal are the only `vir query` callers.
+2. Vault read via Obsidian Vault/metadataCache API. The Search panel (sidebar tab + modal) lists and filters titles from the cache; only Enter calls vir. Search (on Enter) and Related are the only `vir query` callers.
 3. Three wire shapes: `VirQueryResult[]`, `VirDoctorResult`, and the `vir review --json` shapes (`VirReviewQueue`, `VirReviewActionResult`). Review is the only write path, and it goes through the CLI. (see src/types.ts)
 4. Disposal hygiene is marketplace-critical: intervals via registerInterval, events via registerEvent, DOM via registerDomEvent. No manual onunload cleanup.
 5. vir's result order is authoritative (MMR-diversified). Preserve `vir query` order — never re-sort by score. Score is informational only.
-6. Filter Related/Search by `confidence` (default 0.7), never by `score`.
+6. Low `confidence` (default < 0.7) dims a row, never hides it, and `score` does neither. Wire confidence 0 means "unscored" (captures, meetings, insights), not "worst". Changed in 0.4.0: hiding dropped about a third of results.
 7. isDesktopOnly: true. Mobile -> placeholder view only, no spawns/intervals.
 
 ## Category parity with the CLI
-The CLI owns the category set; the plugin hand-mirrors it (no shared package — currently aligned through `pdf`). Supported: `pattern` `gotcha` `decision` `tool` `article` `topic` `pdf`. Adding a new category the CLI emits is a multi-step sweep, not one line:
+The CLI owns the category set; the plugin hand-mirrors it (no shared package — currently aligned through `capture`, vir-cli 0.42). Supported: `pattern` `gotcha` `decision` `tool` `article` `topic` `pdf` `insight` `meeting` `capture`. Adding a new category the CLI emits is a multi-step sweep, not one line:
 1. `src/types.ts` `VirCategory` union + `src/lib/frontmatter.ts` `VIR_CATEGORIES`/`isVirCategory`.
 2. `src/lib/format.ts` `categoryColor` — a distinct, non-muted color.
-3. `extractVirMeta` — **source-typed notes (topic/article/pdf) classify by their `type` discriminator, NOT `category`** (their `category` is absent or a sub-taxonomy like `paper`/`concept`). Add the `type → category` mapping or the note is dropped from the Recent scan.
-4. Date: source notes have no `date:` — fall back through `updated`/`created`/`distilled_at`, or the dateless note sinks below the Recent `recentCount` slice.
+3. `extractVirMeta` — **source-typed notes (`TYPED`: topic/article/pdf/insight/meeting/capture) classify by their `type` discriminator, NOT `category`** (their `category` is absent or a sub-taxonomy like `paper`/`concept`). Add the `type → category` mapping or the note is dropped from the Search list.
+4. Date: source notes have no `date:` — fall back through `updated`/`created`/`distilled_at`, or the dateless note sinks below the `recentCount` slice.
 5. Title: the wire carries no title field; read `source_title`/`title`/`topic` from frontmatter (`titleFromFrontmatter`) so it isn't a filename slug.
 Verify the whole consumer path (classify → date-sort/slice → title), not just the union — see `tasks/lessons.md` 2026-06-26.
 

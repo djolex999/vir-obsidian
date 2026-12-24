@@ -11,11 +11,14 @@ export interface RowData {
 	dimmed?: boolean;
 	verdict?: string;
 	reason?: string;
+	preview?: string;
 	onClick: () => void;
 }
 
 export function renderResultRow(parent: HTMLElement, data: RowData): void {
 	const row = parent.createDiv({ cls: data.dimmed ? "vir-row is-low" : "vir-row" });
+	// Reachable and usable from the keyboard, like a native list item.
+	row.setAttrs({ role: "button", tabindex: "0" });
 	if (typeof data.score === "number") {
 		setTooltip(row, `score ${data.score.toFixed(3)}`);
 	}
@@ -36,7 +39,14 @@ export function renderResultRow(parent: HTMLElement, data: RowData): void {
 	if (data.date) meta.createSpan({ text: relativeTime(data.date) });
 	if (data.reason) row.createDiv({ cls: "vir-row-reason", text: data.reason });
 
+	if (data.preview) row.createDiv({ cls: "vir-row-preview", text: data.preview });
+
 	row.addEventListener("click", data.onClick);
+	row.addEventListener("keydown", (evt: KeyboardEvent) => {
+		if (evt.key !== "Enter" && evt.key !== " ") return;
+		evt.preventDefault();
+		data.onClick();
+	});
 }
 
 export interface EmptyStateAction {
