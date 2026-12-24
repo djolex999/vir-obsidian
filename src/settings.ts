@@ -3,6 +3,7 @@ import type VirPlugin from "./main";
 import { detectVirBinary } from "./vir-client";
 import { describeVirError } from "./lib/errors";
 import { ollamaSummary } from "./lib/status";
+import type { GraphStyleMode } from "./graph-style";
 
 export interface VirSettings {
 	binaryPath: string;
@@ -11,6 +12,7 @@ export interface VirSettings {
 	recentCount: number;
 	relatedLimit: number;
 	minConfidence: number;
+	graphStyle: GraphStyleMode;
 }
 
 export const DEFAULT_SETTINGS: VirSettings = {
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: VirSettings = {
 	recentCount: 20,
 	relatedLimit: 10,
 	minConfidence: 0.7,
+	graphStyle: "auto",
 };
 
 export class VirSettingTab extends PluginSettingTab {
@@ -123,6 +126,20 @@ export class VirSettingTab extends PluginSettingTab {
 							this.plugin.settings.minConfidence = n;
 							await this.plugin.saveSettings();
 						}
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("Graph view style")
+			.setDesc(
+				"Groups the graph by project, colors notes by type and adds a legend. Automatic applies it when at least half of the notes in the graph come from vir. Your own graph color groups always win.",
+			)
+			.addDropdown((d) =>
+				d
+					.addOptions({ auto: "Automatic", on: "Always", off: "Off" })
+					.setValue(this.plugin.settings.graphStyle)
+					.onChange(async (v) => {
+						await this.plugin.setGraphStyle(v === "on" || v === "off" ? v : "auto");
 					}),
 			);
 

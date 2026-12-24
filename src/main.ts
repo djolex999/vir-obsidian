@@ -8,6 +8,7 @@ import { openPluginSettings } from "./lib/app-setting";
 import { VIR_ICON_ID, VIR_ICON_SVG } from "./icon";
 import { ReviewStore } from "./review-store";
 import { ReviewController } from "./review-controller";
+import { GraphStyler, type GraphStyleMode } from "./graph-style";
 import { isAtLeast, REVIEW_MIN_CLI } from "./lib/review-queue";
 
 export default class VirPlugin extends Plugin {
@@ -17,6 +18,7 @@ export default class VirPlugin extends Plugin {
 	review!: ReviewController;
 	cliVersion: string | null = null;
 	private statusBar: VirStatusBar | null = null;
+	private graph: GraphStyler | null = null;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -52,6 +54,12 @@ export default class VirPlugin extends Plugin {
 
 		this.addSettingTab(new VirSettingTab(this.app, this));
 
+		const graph = new GraphStyler(this.app, () => this.settings.graphStyle);
+		this.graph = graph;
+		this.app.workspace.onLayoutReady(() => graph.sync());
+		this.registerEvent(this.app.workspace.on("layout-change", () => graph.sync()));
+		this.register(() => graph.detachAll());
+
 		this.addCommand({
 			id: "search-vault",
 			name: "Search vault",
@@ -61,6 +69,11 @@ export default class VirPlugin extends Plugin {
 			id: "surface-related-notes",
 			name: "Surface related notes",
 			callback: () => void this.surfaceRelated(),
+		});
+		this.addCommand({
+			id: "toggle-graph-style",
+			name: "Toggle graph style",
+			callback: () => void this.setGraphStyle(this.settings.graphStyle === "off" ? "on" : "off"),
 		});
 		this.addCommand({
 			id: "open-settings",
@@ -122,6 +135,12 @@ export default class VirPlugin extends Plugin {
 
 	refreshClient(): void {
 		this.client = new VirClient(this.settings.binaryPath);
+	}
+
+	async setGraphStyle(mode: GraphStyleMode): Promise<void> {
+		this.settings.graphStyle = mode;
+		await this.saveSettings();
+		this.graph?.refresh();
 	}
 
 	restartStatusPolling(): void {
