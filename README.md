@@ -6,7 +6,7 @@
 
 > [`vir`](https://www.npmjs.com/package/@djolex999/vir-cli) distills your Claude Code sessions into an Obsidian vault of patterns, gotchas, decisions, and tools. This plugin brings that knowledge into Obsidian's sidebar — so the right note finds you while you're writing, not three searches later.
 
-![Vir's Review tab in the Obsidian sidebar: the active-note card with Approve and Reject, and the queue of flagged notes, beside an open distilled note](docs/screenshot.png)
+<p align="center"><img src="docs/screenshot.png" width="340" alt="Vir's Search tab in the Obsidian sidebar: a search box, type and project filters, and results with titles, colored type badges and previews"></p>
 
 ## What it does
 
@@ -62,6 +62,8 @@ Opens on your newest vir notes. Two searches share one box:
 The two menus filter by type (`pattern` · `gotcha` · `decision` · `tool` · `article` · `topic` · `pdf` · `insight` · `meeting` · `capture`) and by project. Notes `vir dedupe` moved to `archived/`, and insights you haven't accepted, are left out.
 
 The `Vir: Search vault` command opens the same search in a dialog.
+
+Meeting notes and captures come from `vir ingest` (vir-cli 0.42.0 or newer).
 
 ### Related tab
 Runs `vir query` against the note you have open and lists the most relevant ones in `vir`'s own order. It asks only while the tab is visible and remembers answers for 10 minutes.
