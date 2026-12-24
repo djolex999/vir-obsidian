@@ -14,6 +14,7 @@
 - **Search**: type to filter note titles instantly, press Enter to have `vir` search inside the notes. Filter by type and project.
 - **Related**: notes relevant to the one you have open.
 - **Review**: approve or reject the notes `vir audit` flagged.
+- **Graph**: the graph view grouped by project, colored by note type, with a legend.
 - **Commands** — `Vir: Search vault`, `Vir: Surface related notes`, and `Vir: Open settings` from the command palette.
 
 ## Install
@@ -77,6 +78,19 @@ Lists the notes `vir audit` flagged, worst first, each with the auditor's verdic
 Needs vir-cli 0.23.0 or newer; on an older binary the tab shows an update message. `vir audit` itself stays in the terminal.
 
 Edits to a note's body are replaced the next time vir rewrites it; approve records your verdict, not your edits.
+
+### Graph view
+
+Opening Obsidian's graph view shows each project as its own round cluster, with its name above it and its notes grouped by type:
+
+- **Legend**: each note type with its color and count. Click a type to highlight only those notes; click again to clear.
+- **Zoom in** to see note titles. **Hover** a note to light up its links.
+- Projects with one or two notes share a "small projects" cluster. Projects with no links to others sit in the outer ring.
+- Left out: vir's category pages, `index`, `log`, archived notes, links to notes that no longer exist, and project pages with fewer than three notes.
+
+By default this applies when at least half of the notes in the graph come from vir. Change it under **Settings → Vir → Graph view style** (Automatic, Always, Off) or with the `Vir: Toggle graph style` command. Your own graph color groups and filters keep working, and nothing is written to your graph settings beyond the zoom level Obsidian saves itself. The local graph is unchanged.
+
+Obsidian has no official API for the graph view, so an Obsidian update can break this. If that happens, the plugin shows the normal graph instead.
 
 ## Links
 
